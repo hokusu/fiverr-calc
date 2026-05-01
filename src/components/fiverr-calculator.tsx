@@ -26,6 +26,10 @@ type Rates = {
   hkdCny: number;
 };
 
+type RatesResponse = {
+  rates?: Partial<Rates>;
+};
+
 type Fees = {
   pIn: number;
   pOut: number;
@@ -122,18 +126,16 @@ export function FiverrCalculator() {
     setLoadingRates(true);
 
     try {
-      const response = await fetch("https://open.er-api.com/v6/latest/USD");
-      const data = (await response.json()) as { rates?: { CNY?: number; HKD?: number } };
-      const usdCny = data.rates?.CNY;
-      const usdHkd = data.rates?.HKD;
+      const response = await fetch("/api/rates", { cache: "no-store" });
 
-      if (usdCny && usdHkd) {
-        setRates({
-          google: usdCny,
-          boc: usdCny * 0.998,
-          paypalHkd: usdHkd * 0.975,
-          hkdCny: (usdCny / usdHkd) * 0.998,
-        });
+      if (!response.ok) {
+        throw new Error(`Rates API returned ${response.status}`);
+      }
+
+      const data = (await response.json()) as RatesResponse;
+
+      if (data.rates?.google && data.rates.boc && data.rates.paypalHkd && data.rates.hkdCny) {
+        setRates(data.rates as Rates);
       }
     } catch (error) {
       console.error("Failed to fetch exchange rates", error);
