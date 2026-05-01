@@ -1,0 +1,441 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Fiverr 提现计算器</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        /* 深度还原参考图的配色基准 */
+        :root {
+            --brand-green: #00E676;
+            --brand-yellow: #FFD700;
+            --bg-body: #0A0D14;
+            --bg-panel: #131822;
+            --bg-card: #161B22;
+            --border-color: #262D3D;
+        }
+        body {
+            background-color: var(--bg-body);
+            color: #E2E8F0;
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+            min-height: 100vh;
+        }
+        
+        /* 隐藏数字输入框箭头 */
+        input[type="number"]::-webkit-inner-spin-button, 
+        input[type="number"]::-webkit-outer-spin-button { -webkit-appearance: none; margin: 0; }
+        
+        .panel {
+            background-color: var(--bg-panel);
+            border: 1px solid var(--border-color);
+            border-radius: 1rem;
+        }
+        .card-bg {
+            background-color: var(--bg-card);
+            border: 1px solid var(--border-color);
+            border-radius: 1rem;
+            transition: all 0.3s ease;
+        }
+        
+        /* 最优解高亮特效 */
+        .is-best {
+            border: 2px solid var(--brand-yellow) !important;
+            box-shadow: 0 0 25px rgba(255, 215, 0, 0.1);
+            transform: translateY(-4px);
+        }
+        .is-best .final-cny { color: var(--brand-green) !important; }
+
+        /* 编辑模式下的输入框 */
+        .editable-input {
+            background: #0A0D14;
+            border: 1px solid var(--border-color);
+            color: #fff;
+            width: 70px;
+            text-align: right;
+            outline: none;
+            display: none;
+            padding: 2px 6px;
+            border-radius: 4px;
+            font-family: monospace;
+        }
+        
+        /* 图标小圆圈 */
+        .icon-circle {
+            width: 20px; height: 20px;
+            border: 1px solid #475569;
+            border-radius: 50%;
+            display: flex; align-items: center; justify-content: center;
+            font-size: 10px; color: #94A3B8;
+        }
+    </style>
+</head>
+<body class="p-6 md:p-8">
+
+<div class="max-w-[1400px] mx-auto space-y-6">
+    
+    <div class="flex flex-col md:flex-row items-center justify-between gap-6 mb-8">
+        <div class="flex items-center gap-4">
+            <div class="w-14 h-14 bg-[#00E676]/10 border border-[#00E676]/30 rounded-2xl flex items-center justify-center text-[#00E676]">
+                <i class="fa-solid fa-calculator text-3xl"></i>
+            </div>
+            <div>
+                <h1 class="text-3xl font-bold text-white tracking-wide">Fiverr <span class="text-[#00E676]">提现计算器</span></h1>
+                <p class="text-gray-400 text-sm mt-1">Real-time fee comparison to find the best withdrawal option</p>
+            </div>
+        </div>
+        
+        <div class="panel px-4 py-3 flex items-center gap-4 border-[#00E676]/40 hover:border-[#00E676] transition-colors">
+            <div class="w-10 h-10 bg-[#00E676] rounded-full flex items-center justify-center text-black">
+                <i class="fa-solid fa-sack-dollar text-xl"></i>
+            </div>
+            <div class="flex flex-col">
+                <div class="text-gray-400 text-[10px] uppercase tracking-wider flex items-center gap-1">Total (USD) <i class="fa-solid fa-circle-info text-[9px]"></i></div>
+                <div class="flex items-center">
+                    <span class="text-2xl font-bold text-white mr-1">$</span>
+                    <input type="number" id="amount" value="1000" class="bg-transparent text-3xl font-bold text-white w-40 focus:outline-none placeholder-gray-600">
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="panel p-5 relative">
+        <div class="flex justify-between items-center mb-5 border-b border-[#262D3D] pb-3">
+            <div class="flex items-center gap-2 text-lg font-bold text-white">
+                <i class="fa-solid fa-chart-line text-[#00E676]"></i> Exchange Rates
+                <span class="text-xs text-gray-500 font-normal ml-2 flex items-center gap-1">Rates update in real time <i class="fa-solid fa-circle-info"></i></span>
+            </div>
+            <button id="btn-fetch" class="border border-[#00E676] text-[#00E676] hover:bg-[#00E676] hover:text-black px-4 py-1.5 rounded-full text-xs font-bold uppercase tracking-wider transition-all flex items-center gap-2">
+                <i class="fa-solid fa-rotate-right"></i> REFRESH RATES
+            </button>
+        </div>
+        
+        <div class="grid grid-cols-2 md:grid-cols-4 gap-8 divide-x divide-[#262D3D]">
+            <div class="flex flex-col group pl-2">
+                <label class="text-[10px] text-gray-400 uppercase mb-1 flex items-center gap-1">
+                    Google 🇺🇸 USD / 🇨🇳 CNY <i class="fa-solid fa-circle-info text-[9px]"></i>
+                </label>
+                <div class="flex items-center">
+                    <img src="https://upload.wikimedia.org/wikipedia/commons/c/c1/Google_%22G%22_logo.svg" alt="Google" class="w-5 h-5 mr-3 opacity-90">
+                    <input type="number" id="rate-google" step="0.0001" class="bg-transparent text-2xl font-bold text-white outline-none w-full">
+                </div>
+            </div>
+            <div class="flex flex-col group pl-8">
+                <label class="text-[10px] text-gray-400 uppercase mb-1 flex items-center gap-1">
+                    🇨🇳 中行现汇买入 <i class="fa-solid fa-circle-info text-[9px]"></i>
+                </label>
+                <div class="flex items-center">
+                    <i class="fa-solid fa-building-columns text-[#00E676] mr-3 text-lg"></i>
+                    <input type="number" id="rate-boc" step="0.0001" class="bg-transparent text-2xl font-bold text-white outline-none w-full">
+                </div>
+            </div>
+            <div class="flex flex-col group pl-8">
+                <label class="text-[10px] text-gray-400 uppercase mb-1 flex items-center gap-1">
+                    PayPal 🇺🇸 USD / 🇭🇰 HKD <i class="fa-solid fa-circle-info text-[9px]"></i>
+                </label>
+                <div class="flex items-center">
+                    <i class="fa-brands fa-paypal text-[#0079C1] mr-3 text-xl"></i>
+                    <input type="number" id="rate-paypal-hkd" step="0.0001" class="bg-transparent text-2xl font-bold text-white outline-none w-full">
+                </div>
+            </div>
+            <div class="flex flex-col group pl-8">
+                <label class="text-[10px] text-gray-400 uppercase mb-1 flex items-center gap-1">
+                    🇭🇰 HKD / 🇨🇳 CNY <i class="fa-solid fa-circle-info text-[9px]"></i>
+                </label>
+                <div class="flex items-center">
+                    <i class="fa-solid fa-chart-bar text-gray-400 mr-3 text-lg"></i>
+                    <input type="number" id="rate-hkd-cny" step="0.0001" class="bg-transparent text-2xl font-bold text-white outline-none w-full">
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="grid grid-cols-1 lg:grid-cols-3 gap-6 pt-2" id="cards-container">
+        
+        <div class="card-bg p-8 flex flex-col relative" data-type="payoneer">
+            <div class="flex items-center mb-2">
+                <div class="w-8 h-8 rounded-full border-[3px] border-[#FF4800] border-t-[#00B2E2] border-l-[#FF4800] border-b-[#FF4800] mr-3"></div>
+                <h3 class="text-2xl font-bold text-white tracking-wide">Payoneer</h3>
+            </div>
+            <p class="text-[11px] text-gray-500 mb-8 ml-11 uppercase">🇨🇳 派安盈直接提取到国内银行卡</p>
+            
+            <div class="space-y-4 flex-grow text-sm">
+                <div class="flex justify-between items-center">
+                    <div class="flex items-center text-gray-400"><span class="icon-circle mr-2">$</span> 入账费 (USD)</div>
+                    <div class="flex items-center">
+                        <span class="fee-display font-mono text-white" id="disp-p-in">3.00</span>
+                        <input type="number" id="fee-p-in" class="editable-input" value="3.00">
+                        <button class="edit-btn ml-3 px-2.5 py-1 bg-[#222732] hover:bg-[#2D3340] border border-[#333A4A] rounded text-[10px] text-gray-300 transition-colors flex items-center gap-1.5"><i class="fa-solid fa-pen"></i> 编辑</button>
+                    </div>
+                </div>
+                <div class="flex justify-between items-center">
+                    <div class="flex items-center text-gray-400"><span class="icon-circle mr-2">%</span> 提现费率 (%)</div>
+                    <div class="flex items-center">
+                        <span class="fee-display font-mono text-white" id="disp-p-out">1.20</span>
+                        <input type="number" id="fee-p-out" class="editable-input" value="1.2">
+                        <button class="edit-btn ml-3 px-2.5 py-1 bg-[#222732] hover:bg-[#2D3340] border border-[#333A4A] rounded text-[10px] text-gray-300 transition-colors flex items-center gap-1.5"><i class="fa-solid fa-pen"></i> 编辑</button>
+                    </div>
+                </div>
+                <div class="flex justify-between items-center">
+                    <div class="flex items-center text-gray-400"><span class="icon-circle mr-2">%</span> 货币转换费 (%)</div>
+                    <div class="flex items-center">
+                        <span class="fee-display font-mono text-white" id="disp-p-conv">2.00</span>
+                        <input type="number" id="fee-p-conv" class="editable-input" value="2.0">
+                        <button class="edit-btn ml-3 px-2.5 py-1 bg-[#222732] hover:bg-[#2D3340] border border-[#333A4A] rounded text-[10px] text-gray-300 transition-colors flex items-center gap-1.5"><i class="fa-solid fa-pen"></i> 编辑</button>
+                    </div>
+                </div>
+                
+                <div class="border-t border-[#262D3D] my-4"></div>
+                
+                <div class="flex justify-between items-center">
+                    <div class="flex items-center text-gray-400"><i class="fa-solid fa-calculator text-lg w-[20px] text-center mr-2"></i> 折合净美元</div>
+                    <span id="a-usd-net" class="font-mono text-white font-bold"></span>
+                </div>
+            </div>
+
+            <div class="mt-10">
+                <div class="text-[10px] text-gray-500 uppercase tracking-wider mb-2">Total Received (CNY)</div>
+                <div class="text-4xl font-bold font-mono text-white final-cny" id="a-final">¥ 0.00</div>
+            </div>
+        </div>
+
+        <div class="card-bg p-8 flex flex-col relative" data-type="paypal-cn">
+            <div class="flex items-center mb-2">
+                <i class="fa-brands fa-paypal text-[#0079C1] text-3xl mr-3"></i>
+                <h3 class="text-2xl font-bold text-white tracking-wide">PayPal <span class="text-gray-600 font-light mx-1">→</span> CN</h3>
+            </div>
+            <p class="text-[11px] text-gray-500 mb-8 ml-11 uppercase">🇨🇳 电汇至中国境内银行卡</p>
+            
+            <div class="space-y-4 flex-grow text-sm">
+                <div class="flex justify-between items-center">
+                    <div class="flex items-center text-gray-400"><span class="icon-circle mr-2">$</span> 提现费 (USD)</div>
+                    <div class="flex items-center">
+                        <span class="fee-display font-mono text-white" id="disp-pp-wire">35.00</span>
+                        <input type="number" id="fee-pp-wire" class="editable-input" value="35.00">
+                        <button class="edit-btn ml-3 px-2.5 py-1 bg-[#222732] hover:bg-[#2D3340] border border-[#333A4A] rounded text-[10px] text-gray-300 transition-colors flex items-center gap-1.5"><i class="fa-solid fa-pen"></i> 编辑</button>
+                    </div>
+                </div>
+                <div class="flex justify-between items-center">
+                    <div class="flex items-center text-gray-400"><span class="icon-circle mr-2">$</span> 入账/中转费 (USD)</div>
+                    <div class="flex items-center">
+                        <span class="fee-display font-mono text-white" id="disp-pp-bank">10.00</span>
+                        <input type="number" id="fee-pp-bank" class="editable-input" value="10.00">
+                        <button class="edit-btn ml-3 px-2.5 py-1 bg-[#222732] hover:bg-[#2D3340] border border-[#333A4A] rounded text-[10px] text-gray-300 transition-colors flex items-center gap-1.5"><i class="fa-solid fa-pen"></i> 编辑</button>
+                    </div>
+                </div>
+                
+                <div class="border-t border-[#262D3D] my-4"></div>
+
+                <div class="flex justify-between items-center">
+                    <div class="flex items-center text-gray-400"><i class="fa-solid fa-building-columns text-lg w-[20px] text-center mr-2"></i> 实际到账美元</div>
+                    <span id="b-usd-net" class="font-mono text-white font-bold"></span>
+                </div>
+            </div>
+
+            <div class="mt-10">
+                <div class="text-[10px] text-gray-500 uppercase tracking-wider mb-2">Reference (CNY)</div>
+                <div class="text-4xl font-bold font-mono text-white final-cny" id="b-final">¥ 0.00</div>
+                <p class="text-[10px] text-gray-500 mt-2 flex items-center gap-1"><i class="fa-solid fa-circle-info"></i> 按中行参考现汇买入价估算</p>
+            </div>
+        </div>
+
+        <div class="card-bg p-8 flex flex-col relative" data-type="paypal-hk">
+            <div class="flex items-center mb-2">
+                <i class="fa-brands fa-paypal text-[#0079C1] text-3xl mr-3"></i>
+                <h3 class="text-2xl font-bold text-white tracking-wide">PayPal <span class="text-gray-600 font-light mx-1">→</span> HK</h3>
+            </div>
+            <p class="text-[11px] text-gray-500 mb-8 ml-11 uppercase">🇭🇰 提现至香港银行卡</p>
+            
+            <div class="space-y-4 flex-grow text-sm">
+                <div class="flex justify-between items-center">
+                    <div class="flex items-center text-gray-400"><span class="icon-circle mr-2">$</span> 小额提现费 (HKD)</div>
+                    <div class="flex items-center">
+                        <span class="fee-display font-mono text-white" id="disp-pp-hk-fee">3.50</span>
+                        <input type="number" id="fee-pp-hk-fee" class="editable-input" value="3.50">
+                        <button class="edit-btn ml-3 px-2.5 py-1 bg-[#222732] hover:bg-[#2D3340] border border-[#333A4A] rounded text-[10px] text-gray-300 transition-colors flex items-center gap-1.5"><i class="fa-solid fa-pen"></i> 编辑</button>
+                    </div>
+                </div>
+                <div class="flex justify-between items-center">
+                    <div class="flex items-center text-gray-400"><span class="icon-circle mr-2">%</span> 免提现费门槛 (HKD)</div>
+                    <div class="flex items-center">
+                        <span class="fee-display font-mono text-white" id="disp-pp-hk-thres">1,000</span>
+                        <input type="number" id="fee-pp-hk-thres" class="editable-input" value="1000">
+                        <button class="edit-btn ml-3 px-2.5 py-1 bg-[#222732] hover:bg-[#2D3340] border border-[#333A4A] rounded text-[10px] text-gray-300 transition-colors flex items-center gap-1.5"><i class="fa-solid fa-pen"></i> 编辑</button>
+                    </div>
+                </div>
+                
+                <div class="border-t border-[#262D3D] my-4"></div>
+
+                <div class="flex justify-between items-center">
+                    <div class="flex items-center text-gray-400"><i class="fa-solid fa-coins text-lg w-[20px] text-center mr-2"></i> 净到账港币</div>
+                    <span id="c-hkd-net" class="font-mono text-white font-bold"></span>
+                </div>
+            </div>
+
+            <div class="mt-10">
+                <div class="text-[10px] text-gray-500 uppercase tracking-wider mb-2">Total Received (CNY)</div>
+                <div class="text-4xl font-bold font-mono text-white final-cny" id="c-final">¥ 0.00</div>
+            </div>
+        </div>
+
+    </div>
+    
+    <div class="text-center text-gray-500 text-xs mt-6 flex items-center justify-center gap-2">
+        <i class="fa-regular fa-shield-check"></i> Rates are for reference only. Final amounts may vary.
+    </div>
+</div>
+
+<script>
+    // 状态管理
+    const state = {
+        amount: 1000,
+        rates: { google: 7.2400, boc: 7.2200, paypalHkd: 7.5900, hkdCny: 0.9200 },
+        fees: { pIn: 3, pOut: 1.2, pConv: 2.0, ppWire: 35, ppBank: 10, ppHkFee: 3.5, ppHkThres: 1000 }
+    };
+
+    const els = {
+        amount: document.getElementById('amount'),
+        rateGoogle: document.getElementById('rate-google'),
+        rateBoc: document.getElementById('rate-boc'),
+        ratePaypalHkd: document.getElementById('rate-paypal-hkd'),
+        rateHkdCny: document.getElementById('rate-hkd-cny'),
+        btnFetch: document.getElementById('btn-fetch'),
+        cards: document.querySelectorAll('.card-bg')
+    };
+
+    // 格式化：千分位展示
+    const fmtDisp = (num, dec = 2) => Number(num).toLocaleString('en-US', { minimumFractionDigits: dec, maximumFractionDigits: dec });
+    const fmtVal = (num, dec = 2) => Number(num).toFixed(dec);
+
+    async function fetchLiveRates() {
+        els.btnFetch.innerHTML = `<i class="fa-solid fa-circle-notch fa-spin"></i> UPDATING...`;
+        try {
+            const res = await fetch('https://open.er-api.com/v6/latest/USD');
+            const data = await res.json();
+            if (data && data.rates) {
+                const usdCny = data.rates.CNY;
+                const usdHkd = data.rates.HKD;
+                state.rates.google = usdCny;
+                state.rates.boc = usdCny * 0.998;
+                state.rates.paypalHkd = usdHkd * 0.975;
+                state.rates.hkdCny = usdCny / usdHkd * 0.998;
+                updateInputs();
+                calculate();
+            }
+        } catch (e) {
+            console.error('API Error', e);
+        } finally {
+            els.btnFetch.innerHTML = `<i class="fa-solid fa-rotate-right"></i> REFRESH RATES`;
+        }
+    }
+
+    function updateInputs() {
+        els.rateGoogle.value = fmtVal(state.rates.google, 4);
+        els.rateBoc.value = fmtVal(state.rates.boc, 4);
+        els.ratePaypalHkd.value = fmtVal(state.rates.paypalHkd, 4);
+        els.rateHkdCny.value = fmtVal(state.rates.hkdCny, 4);
+    }
+
+    function calculate() {
+        const amt = state.amount || 0;
+        let results = { payoneer: 0, paypalCn: 0, paypalHk: 0 };
+
+        // 方案 A
+        const pNetUsd = amt > state.fees.pIn ? amt - state.fees.pIn : 0;
+        const pFinalCny = pNetUsd * state.rates.google * (1 - state.fees.pOut / 100 - state.fees.pConv / 100);
+        results.payoneer = pFinalCny;
+        document.getElementById('a-usd-net').innerText = `$${fmtDisp(pNetUsd)}`;
+        document.getElementById('a-final').innerText = `¥ ${fmtDisp(Math.max(0, pFinalCny))}`;
+
+        // 方案 B
+        const ppCnNetUsd = amt > (state.fees.ppWire + state.fees.ppBank) ? amt - state.fees.ppWire - state.fees.ppBank : 0;
+        const ppCnRefCny = ppCnNetUsd * state.rates.boc;
+        results.paypalCn = ppCnRefCny;
+        document.getElementById('b-usd-net').innerText = `$${fmtDisp(ppCnNetUsd)}`;
+        document.getElementById('b-final').innerText = `¥ ${fmtDisp(Math.max(0, ppCnRefCny))}`;
+
+        // 方案 C
+        const hkdGross = amt * state.rates.paypalHkd;
+        const hkdNet = hkdGross >= state.fees.ppHkThres ? hkdGross : Math.max(0, hkdGross - state.fees.ppHkFee);
+        const ppHkFinalCny = hkdNet * state.rates.hkdCny;
+        results.paypalHk = ppHkFinalCny;
+        document.getElementById('c-hkd-net').innerText = `${fmtDisp(hkdNet)} HKD`;
+        document.getElementById('c-final').innerText = `¥ ${fmtDisp(Math.max(0, ppHkFinalCny))}`;
+
+        highlightBest(results);
+    }
+
+    function highlightBest(results) {
+        els.cards.forEach(card => {
+            card.classList.remove('is-best');
+            const badge = card.querySelector('.best-badge');
+            if (badge) badge.remove();
+        });
+
+        let bestKey = '';
+        let maxVal = -1;
+        for (const [key, val] of Object.entries(results)) {
+            if (val > maxVal && val > 0) { maxVal = val; bestKey = key; }
+        }
+
+        if (bestKey) {
+            const map = { payoneer: 'payoneer', paypalCn: 'paypal-cn', paypalHk: 'paypal-hk' };
+            const bestCard = document.querySelector(`.card-bg[data-type="${map[bestKey]}"]`);
+            if (bestCard) {
+                bestCard.classList.add('is-best');
+                const badge = document.createElement('div');
+                badge.className = 'best-badge absolute -top-4 right-6 bg-[#FFD700] text-black px-4 py-1.5 font-bold text-xs rounded-full shadow-lg transform z-20 flex items-center gap-1.5 tracking-wide';
+                badge.innerHTML = '<i class="fa-solid fa-crown"></i> BEST CHOICE';
+                bestCard.appendChild(badge);
+            }
+        }
+    }
+
+    // 绑定事件
+    els.amount.addEventListener('input', (e) => { state.amount = Number(e.target.value); calculate(); });
+    els.rateGoogle.addEventListener('input', (e) => { state.rates.google = Number(e.target.value); calculate(); });
+    els.rateBoc.addEventListener('input', (e) => { state.rates.boc = Number(e.target.value); calculate(); });
+    els.ratePaypalHkd.addEventListener('input', (e) => { state.rates.paypalHkd = Number(e.target.value); calculate(); });
+    els.rateHkdCny.addEventListener('input', (e) => { state.rates.hkdCny = Number(e.target.value); calculate(); });
+    els.btnFetch.addEventListener('click', fetchLiveRates);
+
+    // 修改与保存逻辑
+    document.querySelectorAll('.edit-btn').forEach(btn => {
+        btn.addEventListener('click', function() {
+            const container = this.parentElement;
+            const disp = container.querySelector('.fee-display');
+            const input = container.querySelector('.editable-input');
+            
+            if (this.innerText.includes('编辑')) {
+                disp.style.display = 'none';
+                input.style.display = 'inline-block';
+                input.focus();
+                this.innerHTML = '<i class="fa-solid fa-check text-[#00E676]"></i> 保存';
+            } else {
+                const newVal = Number(input.value);
+                const idMap = {
+                    'fee-p-in': 'pIn', 'fee-p-out': 'pOut', 'fee-p-conv': 'pConv',
+                    'fee-pp-wire': 'ppWire', 'fee-pp-bank': 'ppBank',
+                    'fee-pp-hk-fee': 'ppHkFee', 'fee-pp-hk-thres': 'ppHkThres'
+                };
+                state.fees[idMap[input.id]] = newVal;
+                
+                const decPlaces = input.id === 'fee-pp-hk-thres' ? 0 : 2;
+                disp.innerText = fmtDisp(newVal, decPlaces);
+                
+                disp.style.display = 'inline-block';
+                input.style.display = 'none';
+                this.innerHTML = '<i class="fa-solid fa-pen"></i> 编辑';
+                
+                calculate(); 
+            }
+        });
+    });
+
+    updateInputs();
+    calculate();
+    setTimeout(fetchLiveRates, 300);
+</script>
+</body>
+</html>

@@ -1,0 +1,42 @@
+@import "tailwindcss";
+
+:root {
+  --brand-green: #00e676;
+  --brand-yellow: #ffd700;
+  --bg-body: #0a0d14;
+  --bg-panel: #131822;
+  --bg-card: #161b22;
+  --border-color: #262d3d;
+}
+
+@theme inline {
+  --font-sans: ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", monospace;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html {
+  background: var(--bg-body);
+}
+
+body {
+  min-height: 100vh;
+  background:
+    radial-gradient(circle at top left, rgba(0, 230, 118, 0.08), transparent 34rem),
+    var(--bg-body);
+  color: #e2e8f0;
+  font-family: var(--font-sans);
+}
+
+input[type="number"]::-webkit-inner-spin-button,
+input[type="number"]::-webkit-outer-spin-button {
+  margin: 0;
+  -webkit-appearance: none;
+}
+
+input[type="number"] {
+  -moz-appearance: textfield;
+}
